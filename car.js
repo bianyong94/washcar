@@ -27,10 +27,10 @@ export function build(v){
  function box(m,x,y,z,W,H,D,r=.009,...rot){put(r?new RoundedBoxGeometry(W,H,D,1,r):new T.BoxGeometry(W,H,D),m,x,y,z,...rot)}
  function rod(m,a,b,d){const A=new T.Vector3(...a),B=new T.Vector3(...b),geo=new RoundedBoxGeometry(d,A.distanceTo(B)+.014,d,1,d*.42)
   geo.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),B.clone().sub(A).normalize()));put(geo,m,...A.lerp(B,.5).toArray())}
- function disc(m,x,y,z,r,d=.022){put(new T.CylinderGeometry(r,r,d,24),m,x,y,z,Math.PI/2)}
- function cylX(m,x,y,z,r,d=.022,seg=24){put(new T.CylinderGeometry(r,r,d,seg),m,x,y,z,0,0,Math.PI/2)}
- function cylZ(m,x,y,z,rTop,rBot,d=.06,seg=14){put(new T.CylinderGeometry(rTop,rBot,d,seg),m,x,y,z,Math.PI/2)}
- function ring(m,x,y,z,r,d,scaleY=1){put(new T.TorusGeometry(r,d,6,24).scale(1,scaleY,1),m,x,y,z)}
+ function disc(m,x,y,z,r,d=.022){put(new T.CylinderGeometry(r,r,d,30),m,x,y,z,Math.PI/2)}
+ function cylX(m,x,y,z,r,d=.022,seg=28){put(new T.CylinderGeometry(r,r,d,seg),m,x,y,z,0,0,Math.PI/2)}
+ function cylZ(m,x,y,z,rTop,rBot,d=.06,seg=18){put(new T.CylinderGeometry(rTop,rBot,d,seg),m,x,y,z,Math.PI/2)}
+ function ring(m,x,y,z,r,d,scaleY=1){put(new T.TorusGeometry(r,d,6,30).scale(1,scaleY,1),m,x,y,z)}
  const boxy=k==='box',truck=k==='truck',van=k==='van',suv=k==='suv'||k==='crossover',mini=k==='mini',mpv=k==='mpv'
  const square=boxy||van||truck,high=square||suv||mpv
  const ev=['tesla','su7','han','li','m9','seagull'].includes(g)
@@ -47,9 +47,9 @@ export function build(v){
  const rotor=mat(0x959da6,.9,.24)
  const caliper=mat(k==='fast'||g==='bmw'||g==='audi'?0xd41f1f:0x4b535e,.45,.28)
  const alloy=mat([0xd4dae0,0x495059,0xa5b0bc,0x89979e][v.kit],.88,.17)
- const seal=mat(0x0a0d11,.08,.56)
- const line=mat(0x131921,.25,.32)
- const dark=mat(0x242c36,.68,.24)
+ const seal=mat(0x080b0f,.08,.52)
+ const line=mat(0x090e14,.22,.28)
+ const dark=mat(0x222a34,.72,.22)
  const lens=mat(0x9cb8d0,.2,.06)
  lens.transparent=true;lens.opacity=.42;lens.depthWrite=false
  const mirrorGlass=mat(0xaec8dc,.96,.04)
@@ -94,10 +94,10 @@ export function build(v){
   return [cross(z,belt(z))*u,belt(z)+arch*(1-u**4)+powerBulge-shoulderBevel,z]
  }
  // Bonnet, trunk deck, and sculpted fender shoulders with curved panel gaps.
- for(const side of [-1,1])patch(paint,32,16,(u,t)=>{
+ for(const side of [-1,1])patch(paint,38,18,(u,t)=>{
   u=2*u-1;return deck(u,mix(side===1?F:B,endZ(side,u),t))
  },[0,1,0])
- for(const side of [-1,1])patch(paint,4,22,(u,t)=>deck(side*(.935+.065*u),mix(B,F,t)),[0,1,0])
+ for(const side of [-1,1])patch(paint,5,26,(u,t)=>deck(side*(.935+.065*u),mix(B,F,t)),[0,1,0])
 
  // Underbody chassis floor pan
  box(black,0,base+.011,0,w*1.58,.048,2*L-.36,.019)
@@ -107,10 +107,10 @@ export function build(v){
   const cuts=[end(-1),end(1)]
   for(const a of v.axles){
    cuts.push(a-arch-.0001,a+arch+.0001)
-   for(let i=0;i<=28;i++)cuts.push(a-arch*Math.cos(Math.PI*i/28))
+   for(let i=0;i<=34;i++)cuts.push(a-arch*Math.cos(Math.PI*i/34))
    // Deep wheel well liner so no daylight peeks through behind the tire.
-   cylX(black,s*w*.68,edge,a,arch+.004,.16,32)
-   patch(black,26,2,(t,q)=>{
+   cylX(black,s*w*.68,edge,a,arch+.004,.16,36)
+   patch(black,32,2,(t,q)=>{
     const z=a+arch*Math.cos(t*Math.PI),y=edge+arch*Math.sin(t*Math.PI)
     return [s*mix(w*.66,cross(z,y)+.004,q),y,z]
    },[0,-1,0])
@@ -118,7 +118,7 @@ export function build(v){
    const flareMat=square||suv?black:paint
    const flareW=boxy?.052:high?.038:.022
    const flareOut=boxy?.024:high?.016:.011
-   patch(flareMat,28,2,(t,q)=>{
+   patch(flareMat,34,2,(t,q)=>{
     const ang=t*Math.PI
     const r=mix(arch-.002,arch+flareW,q)
     const z=a+r*Math.cos(ang),y=edge+r*Math.sin(ang)
@@ -132,9 +132,9 @@ export function build(v){
     },[s,0,0])
    }
   }
-  for(let i=1;i<41;i++){let z=mix(end(-1),end(1),i/41);if(wheel(z)>arch+.001)cuts.push(z)}
+  for(let i=1;i<49;i++){let z=mix(end(-1),end(1),i/49);if(wheel(z)>arch+.001)cuts.push(z)}
   cuts.sort((a,b)=>a-b)
-  patch(paint,cuts.length-1,18,(u,t)=>{
+  patch(paint,cuts.length-1,22,(u,t)=>{
    const z=cuts[Math.round(u*(cuts.length-1))];return wall(s,z,mix(sill(z),belt(z),t))
   },[s,0,0])
 
@@ -165,10 +165,10 @@ export function build(v){
    [R,-wide*.64],[R-.007,-wide*.66],[R,-wide*.68],
    [R,-.92*wide],[R*.968,-wide],[lip-.023,-wide],[lip-.014,0]
   ]
-  const tire=new T.LatheGeometry(profile.map(([r,d])=>new T.Vector2(r,d*s)),36)
+  const tire=new T.LatheGeometry(profile.map(([r,d])=>new T.Vector2(r,d*s)),44)
   rubber.side=T.DoubleSide;put(tire,rubber,s*x,R,z,0,0,-Math.PI/2)
-  const wheelRing=(m,r,d,o)=>put(new T.TorusGeometry(r,d,6,30),m,s*(x+o),R,z,0,Math.PI/2)
-  const hubDisc=(m,r,d,o)=>cylX(m,s*(x+o),R,z,r,d,28)
+  const wheelRing=(m,r,d,o)=>put(new T.TorusGeometry(r,d,6,36),m,s*(x+o),R,z,0,Math.PI/2)
+  const hubDisc=(m,r,d,o)=>cylX(m,s*(x+o),R,z,r,d,32)
   wheelRing(alloy,lip-.008,.011,.008)
   wheelRing(black,R*.86,.003,.014)
   wheelRing(black,R*.895,.002,.010)
@@ -248,12 +248,12 @@ export function build(v){
  }
 
  // Roof surface
- patch(crown,22,16,(u,t)=>cap(2*u-1,t),[0,1,0])
+ patch(crown,24,18,(u,t)=>cap(2*u-1,t),[0,1,0])
 
  // Front windshield & Rear glass + flush A/C pillars
  for(let side of [-1,1]){
   const gMat=van&&side<0?paint:windowGlass
-  patch(gMat,24,14,(u,t)=>pane(side,2*u-1,t),[0,0,side])
+  patch(gMat,28,16,(u,t)=>pane(side,2*u-1,t),[0,0,side])
   // Slim flush cowl/header rubber seal
   trim(seal,t=>pane(side,2*t-1,side<0?.008:.02),.016,20)
   trim(seal,t=>pane(side,2*t-1,.99),.013,20)
@@ -376,7 +376,7 @@ export function build(v){
   patch(m,n,4,(t,q)=>face(side,mix(u0,u1,t),mix(low(t),high(t),q),off),[0,0,side])
  }
  for(const side of [-1,1]){
-  patch(paint,40,18,(u,t)=>face(side,2*u-1,t),[0,0,side])
+  patch(paint,48,22,(u,t)=>face(side,2*u-1,t),[0,0,side])
   // Lower bumper lip / chin splitter
   ribbon(black,side,-1,1,t=>0,t=>high?.098:.076,.012)
   trim(dark,t=>face(side,t*1.93-.965,high?.098:.078,.016),.016,28)

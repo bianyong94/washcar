@@ -69,6 +69,8 @@ export function garage(renderer,photo,scene,camera){
  vec4 image=texture2D(refl,coord);
  vec4 m=image*.36+texture2D(refl,coord+vec2(.003,.008))*.24+texture2D(refl,coord-vec2(.003,.008))*.24+texture2D(refl,coord+vec2(.006,.004))*.08+texture2D(refl,coord-vec2(.006,.004))*.08;
  floorCol=mix(floorCol,sqrt(max(m.rgb,vec3(.0))),m.a*(.14+.19*wet));
+ float spot=exp(-dot(q*vec2(.36,.22),q*vec2(.36,.22)));
+ floorCol*=.9+.28*spot;
  vec2 wheel=vec2((a.x-size)*3.4,(q.y-(q.y>0.?axle.x:axle.y))*3.1);
  vec2 shadow=max(a-extent*vec2(.69,.72),0.)*vec2(1.88,1.21);
  floorCol*=1.-.86*exp(-dot(shadow,shadow));
@@ -87,7 +89,7 @@ export function garage(renderer,photo,scene,camera){
  const {axles,L,width}=vehicle
  uniforms.axle.value.set(...axles);uniforms.extent.value.set(width,L);uniforms.size.value=width*.91
  eye.copy(camera);eye.position.y*=-1;eye.lookAt(0,-vehicle.center,0)
- mirror.setSize(Math.floor(W*.22),Math.floor(H*.22))
+ mirror.setSize(Math.floor(W*.28),Math.floor(H*.28))
  renderer.setRenderTarget(mirror);renderer.render(scene,eye);renderer.setRenderTarget(null)
  renderer.render(world,ortho);ctx.drawImage(renderer.domElement,0,0)
  return cache

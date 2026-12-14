@@ -1,7 +1,8 @@
-const care=new Image();care.src='care.png'
+const care=new Image()
 export const dyes=['#ecf7ff','#63d5ff','#77ef9e','#ffa6ce','#cf94ff','#b7fffb','#ffe077']
 const hands=new Image()
-hands.src='hands.png'
+hands.src='hands.webp'
+setTimeout(()=>{if(!care.src)care.src='care.webp'},1200)
 const rand=Math.random
 let sprites=[],start=0,lastTool=-1
 hands.onload=()=>{
@@ -130,6 +131,7 @@ export function hand(c,W,H,tool,down,aim,gun,foam){
  if(lastTool!==tool){lastTool=tool;start=t}
  let lift=Math.max(0,1-(t-start)/240)**2
  if(tool>=3){
+ if(!care.src)care.src='care.webp'
  if(!care.naturalWidth)return
  const w=(down?.radius||Math.min(W,H)*.061)*2.12
  if(!down){x=W*.81;y=H*.704+lift*H*.2}

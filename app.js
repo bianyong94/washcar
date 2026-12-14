@@ -14,12 +14,13 @@ import {coating,seed,update} from './coat.js'
 import * as T from 'three'
 import {acceleratedRaycast,computeBoundsTree} from 'three-mesh-bvh'
 import {build} from './car.js'
+import {hasGT,loadGT} from './gt.js'
 T.Mesh.prototype.raycast=acceleratedRaycast
 const $=id=>document.getElementById(id),game=$('game'),c=game.getContext('2d'),nav=document.querySelector('nav'),V=T.Vector3,rand=Math.random,clamp=x=>Math.max(0,Math.min(1,x))
 let mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches
-const renderer=new T.WebGLRenderer({stencil:true,alpha:true,antialias:!mobile,preserveDrawingBuffer:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.1,55),ray=new T.Raycaster()
+const renderer=new T.WebGLRenderer({stencil:true,alpha:true,antialias:true,preserveDrawingBuffer:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.1,55),ray=new T.Raycaster()
 ray.firstHitOnly=true
-const room=new Image();room.src='room.jpg'
+const room=new Image();room.src='room.webp'
 const env=document.createElement('canvas');env.width=1024;env.height=512
 const e=env.getContext('2d')
 function drawSoftboxes(alpha=1){
@@ -39,9 +40,9 @@ function drawSoftboxes(alpha=1){
 e.fillStyle='#243444';e.fillRect(0,0,1024,512)
 e.fillStyle='#5c768a';e.fillRect(0,0,1024,215)
 drawSoftboxes(.92)
-scene.environment=new T.CanvasTexture(env);scene.environment.mapping=T.EquirectangularReflectionMapping;scene.environmentIntensity=1.16
-scene.add(new T.HemisphereLight(0xf6fbff,0x9dc0df,.76))
-for(let [x,y,z,k] of [[3.5,6.5,5.2,1.58],[-3.4,3.6,-2.8,1.95]]){let l=new T.DirectionalLight(0xffffff,k);l.position.set(x,y,z);scene.add(l)}
+scene.environment=new T.CanvasTexture(env);scene.environment.mapping=T.EquirectangularReflectionMapping;scene.environmentIntensity=1.24
+scene.add(new T.HemisphereLight(0xf8fcff,0xa9cce8,.88))
+for(let [x,y,z,k] of [[3.5,6.5,5.2,1.72],[-3.4,3.6,-2.8,2.08]]){let l=new T.DirectionalLight(0xffffff,k);l.position.set(x,y,z);scene.add(l)}
 const drawGarage=garage(renderer,room,scene,camera)
 const renderCar=coating(renderer,scene,camera)
 const waterLayer=surfaceWater(camera)
@@ -56,12 +57,12 @@ let marker=null,W,H,dpr,car,spots,angle,pitch,total,progress,tool=0,gun=0,foam=0
 try{money=Number(localStorage.washCash)||0}catch{}
 const levels=['速洗','精洗','深洗'],kinds=['泥沙','油污','虫渍'],agents=['中性洗车液','强力除油剂','虫渍软化剂'],water=['扇形水枪','聚束水枪','旋转增压','宽幅冲淋'],foams=['广角泡沫枪','浓泡喷壶']
 function cameraMove(){
- const dist=Math.max((vehicle.L*4.45+.86)/camera.aspect,8.55+(vehicle.roof-1.2)*1.88+Math.max(0,pitch-.32)*5.8+(H<520?1.48:0))/zoom
+ const dist=Math.max((vehicle.L*(W<H?3.48:4.32)+(W<H?.62:.84))/camera.aspect,8.1+(vehicle.roof-1.2)*1.82+Math.max(0,pitch-.32)*5.6+(H<520?1.35:0))/zoom
  let center=new V(0,vehicle.center,0)
  camera.position.set(Math.sin(angle)*Math.cos(pitch),Math.sin(pitch),Math.cos(angle)*Math.cos(pitch)).multiplyScalar(dist).add(center)
  camera.lookAt(center);camera.updateMatrixWorld();dirty=true;lastActive=performance.now();if(spots?.some(s=>s.wet>=.028))dripping=true
 }
-function resize(){aim={};stop();W=innerWidth;H=innerHeight;const cap=mobile?800000:1430000,dprMax=mobile?1.25:1.6;dpr=Math.min(devicePixelRatio,dprMax,Math.sqrt(cap/(W*H)));game.width=baseImage.width=W*dpr;game.height=baseImage.height=H*dpr;c.setTransform(dpr,0,0,dpr,0,0);renderer.setSize(game.width,game.height);camera.aspect=W/H;camera.updateProjectionMatrix();cameraMove()}
+function resize(){aim={};stop();W=innerWidth;H=innerHeight;const cap=mobile?1450000:1600000,dprMax=mobile?1.75:1.65;dpr=Math.min(devicePixelRatio,dprMax,Math.sqrt(cap/(W*H)));game.width=baseImage.width=W*dpr;game.height=baseImage.height=H*dpr;c.setTransform(dpr,0,0,dpr,0,0);renderer.setSize(game.width,game.height);camera.aspect=W/H;camera.updateProjectionMatrix();cameraMove()}
 window.onresize=resize
 function hit(x,y){ray.setFromCamera({x:x/W*2-1,y:1-y/H*2},camera);return ray.intersectObjects(car.children,false)[0]?.point}
 function start(id){
@@ -79,6 +80,7 @@ function start(id){
  Object.assign(m.material,{stencilWrite:true,stencilRef:1,stencilZPass:T.ReplaceStencilOp})
  computeBoundsTree.call(m.geometry)
  }
+ if(vehicle.shape==='gt'&&!hasGT()){notice('正在加载超跑高精度模型…');loadGT(()=>{if(vehicle.shape==='gt'&&mode!=='vault')start(slot)})}
  resize()
  const seedOffset=rand()*5
  for(let dir of [new V(1,0,0),new V(-1,0,0),new V(0,0,1),new V(0,0,-1),new V(0,1,0)]){
@@ -329,6 +331,7 @@ function draw(dt){
  else{baseCtx.fillStyle='#132332';baseCtx.fillRect(0,0,game.width,game.height)}
  baseCtx.drawImage(renderer.domElement,0,0)
  lastPaint=now;dirty=coatDirty=false
+ const boot=$('boot');if(boot&&!boot.dataset.off){boot.dataset.off='1';boot.style.opacity='0';setTimeout(()=>boot.remove(),320)}
  }
  c.drawImage(baseImage,0,0,W,H)
  if(won&&dripping)floorDrips(now)
@@ -477,17 +480,17 @@ game.onlostpointercapture=game.onpointerup=game.onpointercancel=ev=>{
 }
 window.onblur=()=>{compare=false;stop()}
 const icons=[
- '<path d="M3 8h12v4H3zm12-2h13l2 5-4 2v11h-5l-2-11h-4zm0 7v5h5M3 6v8"/>',
- '<path d="M4 6h23v4H4zM8 10v4l-3 3v10h13V17l-3-3v-4M5 21h13m4-11 3 10h4l-3-10M9 3v3"/>',
- '<path d="M8 22C-4 17 4 10 15 10c18 0 21 13 1 13m3-4-4 4 4 4"/><path d="M10 15h12"/>'
+ '<path d="M3 9h12v4H3z" fill="#4ce8ff" fill-opacity=".28"/><path d="M3 8h12v4H3zm12-2h13l2 5-4 2v11h-5l-2-11h-4zm0 7v5h5M3 6v8"/><path d="M1 10h2" stroke="#9bf5ff"/>',
+ '<path d="M8 14h10v13H8z" fill="#ffe077" fill-opacity=".25"/><path d="M4 6h23v4H4zM8 10v4l-3 3v10h13V17l-3-3v-4M5 21h13m4-11 3 10h4l-3-10M9 3v3"/>',
+ '<path d="M8 22C-4 17 4 10 15 10c18 0 21 13 1 13m3-4-4 4 4 4"/><path d="M10 15h12" stroke="#7ff9ed"/>'
 ]
-icons.push('<path d="M3 9h22l4 5H13l-1 11H7l1-11H3zM2 18l-1 3m4-3-1 6"/>','<path d="M5 5h18l5 17H10zM5 5 3 24l6 3h18M11 9l3 9"/>')
+icons.push('<path d="M3 9h22l4 5H13l-1 11H7l1-11H3z" fill="#63d5ff" fill-opacity=".24"/><path d="M3 9h22l4 5H13l-1 11H7l1-11H3zM2 18l-1 3m4-3-1 6"/>','<path d="M5 5h18l5 17H10z" fill="#5ef2c6" fill-opacity=".25"/><path d="M5 5h18l5 17H10zM5 5 3 24l6 3h18M11 9l3 9"/>')
 nav.innerHTML=['高压水枪','泡沫枪','环视车辆','吹水枪','吸水巾'].map((name,i)=>'<button><em>'+(i+1)+'</em><svg viewBox="0 0 32 32">'+icons[i]+'</svg>'+name+'</button>').join('')
 function select(i){if(replay||mode==="vault"||nav.children[i]?.hidden)return;$('assist').hidden=true;stop();closeMenu();tool=i;tipTime=0;renderUntil=performance.now()+350;ui()}
 Array.from(nav.children).forEach((b,i)=>b.onclick=()=>select(i))
 const fleet=$('fleet')
 function populate(){
- fleet.innerHTML=offers.map(({name,price},i)=>'<button><img alt="" style="visibility:hidden"><span>'+name+'<sup>'+levels[i]+' · ¥'+price+'</sup></span></button>').join('')
+ fleet.innerHTML=offers.map(({name,price},i)=>'<button class="lv-'+i+'"><img alt="" style="visibility:hidden"><span>'+name+'<sup>'+levels[i]+' · ¥'+price+'</sup></span></button>').join('')
  Array.from(fleet.children).forEach((btn,i)=>btn.onclick=()=>switchTo(i))
 }
 function guard(fn){
@@ -557,7 +560,7 @@ function ui(){
  if(mode==='vault')return
  drawProgress()
  Array.from(nav.children).forEach((b,i)=>b.hidden=i>2?!caring&&mode!=='zen':caring&&i<2)
- $('locate').textContent=caring?'◎ 找待护理处':'◎ 找污渍'
+ $('locate').textContent=caring?'找待护理处':'找污渍'
 
  $('book').textContent='图鉴 · 升级  '+profile.seen.length+'/48'
  $('stage').textContent=burst>0&&tool===0?'强压加速 '+Math.ceil(burst)+'s':hiddenCar?'神秘车辆 · 45% 揭晓':vehicle.name+' · 清洁度';$('percent').textContent=Math.floor(progress*100)+'%';$('bar').style.width=progress*100+'%'
@@ -637,7 +640,8 @@ profile.style??={}
 const sites=['室内精洗房','山谷落日','霓虹夜场','海边晴日','林间雨雾'],colors=['雪白','冰蓝','薄荷','樱粉','紫藤','彩虹','香槟']
 const sky=new Image(),landscape=new T.Texture(sky)
 landscape.minFilter=T.LinearFilter;landscape.generateMipmaps=false
-sky.onload=()=>{landscape.needsUpdate=true;lightSite()};sky.src='scenery.jpg'
+sky.onload=()=>{landscape.needsUpdate=true;lightSite()}
+if(site)sky.src='scenery.webp';else setTimeout(()=>{if(!sky.src)sky.src='scenery.webp'},900)
 function lightSite(){
  const photo=site?sky:room
  if(!photo.naturalWidth)return
@@ -739,6 +743,7 @@ function showroom(v){
  if(!parked)parked={car,angle,pitch,zoom,vehicle,mode}
  else car.children.forEach(m=>{m.geometry.dispose();m.material.dispose()})
  vehicle=v;car=build(v);customize();scene.add(car);mode='vault';applyMode();resetPose()
+ if(v.shape==='gt'&&!hasGT()){notice('正在加载超跑高精度模型…');loadGT(()=>{if(mode==='vault'&&vehicle.shape==='gt')showroom(v)})}
  $('garageName').textContent=(profile.seen.includes(v.id)?'已收藏 · ':'预览 · ')+v.name+'　'+profile.seen.length+'/48'
 }
 function leaveVault(){
@@ -897,6 +902,7 @@ function makeThumbs(){
  scene.children.filter(m=>m.isLight).forEach(m=>garage.add(m.clone()))
  for(let i=0;i<3;i++){
  if(thumbs.has(offers[i].id))continue
+ if(offers[i].shape==='gt'&&!hasGT()){loadGT(()=>{thumbs.delete(offers[i].id);preview()});continue}
  let model=build(offers[i]);cam.position.set(4.55,2.1,3.55).multiplyScalar(Math.max(1,offers[i].L/2.42,offers[i].roof/1.73));cam.lookAt(0,offers[i].center,0);garage.add(model);thumb.render(garage,cam)
  fleet.children[i].firstChild.src=thumb.domElement.toDataURL();thumbs.set(offers[i].id,fleet.children[i].firstChild.src);garage.remove(model)
  model.children.forEach(m=>{m.geometry.dispose();m.material.dispose()})

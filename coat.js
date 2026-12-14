@@ -87,7 +87,7 @@ export function coating(renderer,scene,camera){
  float m=n*.65+blend*.37+streak*.25+grain*.14+.315*dust;
  float cover=smoothstep(1.055,1.258,m+.132*(1.-smoothstep(.2,1.05,p.y))+.057*variant+.008)*smoothstep(.0,.6,dust);
  cover=mix(cover,cover*.53+smoothstep(.74,.86,grain*.54+n*.55)*.47,insect);
- float opa=min(1.,cover*.89+film*.22)*smoothstep(.01,.43,dust);
+ float opa=min(1.,cover*.89+film*.22)*smoothstep(.01,.43,dust)*mix(1.,.72,smoothstep(.98,1.42,p.y));
  vec3 mud=mix(tint,vec3(.040,.034,.026),oily);
  mud=mix(mud,vec3(.255,.197,.092),insect);
  mud*=max(.24,(.96+grain*.44-.8*cover+.24*streak))*(1.-.54*wet);

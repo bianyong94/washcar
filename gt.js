@@ -1,5 +1,12 @@
-import data from './gt.json'
 import * as T from 'three'
+let data=typeof window!=='undefined'?window.__GT_DATA__:null,loading=null,waiters=[]
+export const hasGT=()=>!!data
+export function loadGT(cb){
+ if(cb)waiters.push(cb)
+ if(data){while(waiters.length)waiters.shift()();return Promise.resolve(data)}
+ if(!loading)loading=fetch('gt.json').then(r=>r.json()).then(d=>{data=d;while(waiters.length)waiters.shift()();return d}).catch(()=>{loading=null})
+ return loading
+}
 const bytes=str=>{const bin=atob(str),res=new Uint8Array(bin.length);for(let i=0;i<res.length;i++)res[i]=bin.charCodeAt(i);return res.buffer}
 const materials={
  body:[0xffae06,.42,.216],tire:[0x171818,.02,.78],glass:[0x101f28,.72,.112],
@@ -9,6 +16,7 @@ const materials={
 export function gt(v){
  let type=v.body
  let group=new T.Group()
+ if(!data){loadGT();return group}
  for(let [name,n,vertex,index] of data){
  const key=name.split('_')[0]==='rim'?'rim':name
  if(type&&!['wheel','tire','centre','nuts','rim','brake'].includes(key))continue
