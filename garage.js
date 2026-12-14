@@ -18,11 +18,16 @@ export function garage(renderer,photo,scene,camera){
  vec2 uv=vec2(.071+.858*u,.403+h*.59);
  uv.x=.204+.592*u;
  vec3 col=texture2D(walls,uv).rgb;
- if(side)col*=vec3(.82,.89,.95);
+ float lum=dot(col,vec3(.3,.59,.11));
+ col=mix(col,vec3(lum*1.48+.16)*vec3(.92,.97,1.02),.68);
+ if(side)col*=vec3(.88,.92,.96);
  float edge=min(u,1.-u);
- col*=.56+.44*smoothstep(.0,.09,edge);float post=abs(edge-.116);col+=vec3(.24,.56,.78)*exp(-post*38.)*smoothstep(.0,.15,h);if(post<.0032&&h>.06&&h<.79)col=mix(col,vec3(.72,.94,1.),.68);
- col*=.42+.58*smoothstep(0.,.12,h);
- if(p.y>5.6)col*=.32;
+ col*=.68+.32*smoothstep(.0,.09,edge);
+ float post=abs(edge-.116);
+ col+=vec3(.12,.38,.52)*exp(-post*36.)*smoothstep(.0,.16,h);
+ if(post<.0025&&h>.08&&h<.76)col=mix(col,vec3(.78,.94,1.),.42);
+ col*=.56+.44*smoothstep(0.,.12,h);
+ if(p.y>5.6)col*=.42;
  return col;
  }
  void main(){
@@ -49,7 +54,11 @@ export function garage(renderer,photo,scene,camera){
  float grain=noise(q*132.);
  float patchy=noise(q*1.5)*.52+noise(q*4.6)*.31+.17*grain;
  vec2 texuv=vec2(.205,.215)+fold(q*vec2(.115,.31)) *vec2(.59,.17);
- vec3 floorCol=texture2D(walls,texuv).rgb*vec3(.98,1.07,1.14)*(.66+.44*patchy+.22*grain);
+ vec3 floorCol=texture2D(walls,texuv).rgb*vec3(.98,1.05,1.10)*(.72+.42*patchy+.20*grain);
+ if(site<.5){
+  float flum=dot(floorCol,vec3(.3,.59,.11));
+  floorCol=mix(floorCol,vec3(flum*1.32+.09)*vec3(.92,.96,1.01),.52);
+ }
  vec2 seam=abs(fract(q*.64)-.5);
  floorCol*=.82+.18*smoothstep(.0,.003,min(seam.x,seam.y));
  float stripe=min(abs(a.x-1.78),abs(a.y-3.13));

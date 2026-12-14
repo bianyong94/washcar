@@ -257,8 +257,9 @@ function drawProgress(){
  const b=$('zones').children[i],percent=a.done||won?100:Math.round(100*clamp(1-a.left/(a.total||1)))
  if(b.dataset.progress===String(percent))continue
  b.dataset.progress=percent;b.classList.toggle('done',percent===100)
- b.style.setProperty('--p',percent+'%');b.textContent=a.name+(percent===100?' ✓':'')
+ b.style.setProperty('--p',percent+'%')
  b.title=a.name+' '+percent+'%'
+ b.setAttribute('aria-label',a.name+' '+percent+'%')
  }
 }
 function save(){
@@ -473,12 +474,13 @@ game.onlostpointercapture=game.onpointerup=game.onpointercancel=ev=>{
 }
 window.onblur=()=>{compare=false;stop()}
 const icons=[
- '<path d="M3 9h12v4H3z" fill="#4ce8ff" fill-opacity=".28"/><path d="M3 8h12v4H3zm12-2h13l2 5-4 2v11h-5l-2-11h-4zm0 7v5h5M3 6v8"/><path d="M1 10h2" stroke="#9bf5ff"/>',
- '<path d="M8 14h10v13H8z" fill="#ffe077" fill-opacity=".25"/><path d="M4 6h23v4H4zM8 10v4l-3 3v10h13V17l-3-3v-4M5 21h13m4-11 3 10h4l-3-10M9 3v3"/>',
- '<path d="M8 22C-4 17 4 10 15 10c18 0 21 13 1 13m3-4-4 4 4 4"/><path d="M10 15h12" stroke="#7ff9ed"/>'
+ '<path d="M2 10h11v4H2z" fill="#63e6ff"/><path d="M13 7h12l3 4-4 2v11h-5l-2-11h-4z" fill="#e6f7ff"/><path d="M14 14v5h4" stroke="#1b3a4b"/>',
+ '<path d="M8 14h10v13H8z" fill="#ffe694"/><path d="M4 6h23v4H4z" fill="#70ebff"/><path d="M8 10v4l-3 3v10h13V17l-3-3v-4M22 10l3 10h4l-3-10M9 3v3" stroke="#d9f4ff"/>',
+ '<rect x="5" y="9" width="22" height="14" rx="4" fill="#a8d8ff" fill-opacity=".35"/><circle cx="16" cy="16" r="4" fill="#66ebff"/><path d="M5 9h5l2-3h8l2 3h5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z"/>',
+ '<path d="M3 10h20l5 5H13l-1 10H7l1-10H3z" fill="#70dcff"/><path d="M2 19l-1 3m4-3-1 5" stroke="#bfefff"/>',
+ '<path d="M6 6h17l4 16H10z" fill="#5cf2c6"/><path d="M6 6 3 23l7 3h17" stroke="#c8fff0"/>'
 ]
-icons.push('<path d="M3 9h22l4 5H13l-1 11H7l1-11H3z" fill="#63d5ff" fill-opacity=".24"/><path d="M3 9h22l4 5H13l-1 11H7l1-11H3zM2 18l-1 3m4-3-1 6"/>','<path d="M5 5h18l5 17H10z" fill="#5ef2c6" fill-opacity=".25"/><path d="M5 5h18l5 17H10zM5 5 3 24l6 3h18M11 9l3 9"/>')
-nav.innerHTML=['高压水枪','泡沫枪','环视车辆','吹水枪','吸水巾'].map((name,i)=>'<button><em>'+(i+1)+'</em><svg viewBox="0 0 32 32">'+icons[i]+'</svg>'+name+'</button>').join('')
+nav.innerHTML=['水枪','泡沫','视角','风干','擦拭'].map((name,i)=>'<button><svg viewBox="0 0 32 32">'+icons[i]+'</svg><span>'+name+'</span></button>').join('')
 function select(i){if(replay||mode==="vault"||nav.children[i]?.hidden)return;$('assist').hidden=true;stop();closeMenu();tool=i;tipTime=0;renderUntil=performance.now()+350;ui()}
 Array.from(nav.children).forEach((b,i)=>b.onclick=()=>select(i))
 const fleet=$('fleet'),orderModal=$('orderModal')
@@ -507,9 +509,9 @@ $('shuffle').onclick=shuffle
 $('next').onclick=shuffle
 $('before').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);compare=true;dirty=true}
 $('before').onlostpointercapture=$('before').onpointercancel=$('before').onpointerup=()=>{compare=false;dirty=true}
-$('zones').innerHTML=zones.map(n=>'<button>'+n+'</button>').join('')
+$('zones').innerHTML=zones.map(n=>'<button aria-label="'+n+'" title="'+n+'"></button>').join('')
 let camZone=0
-function snapZone(i){camZone=i%5;stop();marker=null;zoom=1;angle=camZone*Math.PI/2;pitch=camZone===4?1.38:.161;cameraMove()}
+function snapZone(i){camZone=i%5;stop();marker=null;zoom=1;angle=camZone*Math.PI/2;pitch=camZone===4?1.38:.161;cameraMove();Array.from($('zones').children).forEach((b,k)=>b.classList.toggle('viewing',k===camZone))}
 Array.from($('zones').children).forEach((b,i)=>b.onclick=()=>snapZone(i))
 $('camNext').onclick=()=>snapZone(camZone+1)
 $('assist').onclick=()=>{soap=recSoap;select(rec);$('assist').hidden=true}
@@ -541,10 +543,19 @@ function book(){
 }
 $('cash').onclick=$('book').onclick=book
 const nozzleSvgs=[
- '<svg viewBox="0 0 20 20"><path d="M2 10h5l10-5v10L7 10z" fill="currentColor" fill-opacity=".22"/><path d="M2 10h5l9-5M7 10l9 5"/></svg>',
+ '<svg viewBox="0 0 20 20"><path d="M2 10h5l10-5v10L7 10z" fill="currentColor" fill-opacity=".28"/><path d="M2 10h5l9-5M7 10l9 5"/></svg>',
  '<svg viewBox="0 0 20 20"><path d="M2 10h16M14 7l4 3-4 3"/></svg>',
  '<svg viewBox="0 0 20 20"><path d="M3 10c4-4 6 4 10 0s4-2 5 0"/><circle cx="10" cy="10" r="6" stroke-dasharray="3 3"/></svg>',
- '<svg viewBox="0 0 20 20"><path d="M2 10h4L17 3v14L6 10z" fill="currentColor" fill-opacity=".2"/><path d="M2 10h4l11-7M6 10l11 7"/></svg>'
+ '<svg viewBox="0 0 20 20"><path d="M2 10h4L17 3v14L6 10z" fill="currentColor" fill-opacity=".24"/><path d="M2 10h4l11-7M6 10l11 7"/></svg>'
+]
+const foamSvgs=[
+ '<svg viewBox="0 0 20 20"><path d="M3 10h4l10-5v10L7 10z" fill="currentColor" fill-opacity=".25"/><circle cx="15" cy="8" r="1.4" fill="currentColor"/><circle cx="16" cy="12" r="1.2" fill="currentColor"/></svg>',
+ '<svg viewBox="0 0 20 20"><circle cx="7" cy="11" r="4" fill="currentColor" fill-opacity=".28"/><circle cx="13" cy="8" r="3" fill="currentColor" fill-opacity=".28"/><circle cx="13" cy="14" r="2.2" fill="currentColor" fill-opacity=".28"/></svg>'
+]
+const agentSvgs=[
+ '<svg viewBox="0 0 20 20"><path d="M10 3c3.5 4.2 5 7 5 9.5a5 5 0 1 1-10 0C5 10 6.5 7.2 10 3Z" fill="#5ce8ff" fill-opacity=".35"/></svg>',
+ '<svg viewBox="0 0 20 20"><path d="M4 13h10l3-3v5H4z" fill="#c285ff" fill-opacity=".35"/><circle cx="15" cy="7" r="2" fill="#e2bdff"/></svg>',
+ '<svg viewBox="0 0 20 20"><ellipse cx="10" cy="11" rx="4" ry="5" fill="#ffb84d" fill-opacity=".35"/><path d="M6 9 3 7M14 9l3-2M6 13l-3 2M14 13l3 2M8 6 7 3M12 6l1-3"/></svg>'
 ]
 const opts=$('opts')
 let lastOpts=''
@@ -553,14 +564,13 @@ function options(){
  if(key===lastOpts)return
  lastOpts=key
  opts.innerHTML=''
- function add(html,on,act,cls=''){let b=document.createElement('button');b.innerHTML=html;if(cls)b.className=cls;if(on)b.classList.add('active');b.onclick=()=>{stop();act();marker=null;tipTime=0;ui();dirty=true};opts.append(b)}
- if(tool===0)['25° 扇形','0° 聚束','旋转','40° 宽幅'].forEach((n,i)=>add(nozzleSvgs[i]+'<span>'+n+'</span>',i===gun,()=>gun=i))
+ function add(html,on,act,cls='',title=''){let b=document.createElement('button');b.innerHTML=html;if(cls)b.className=cls;if(title)b.title=title;if(on)b.classList.add('active');b.onclick=()=>{stop();act();marker=null;tipTime=0;ui();dirty=true};opts.append(b)}
+ if(tool===0)['25° 扇形','0° 聚束','旋转','40° 宽幅'].forEach((n,i)=>add(nozzleSvgs[i]+'<span>'+n.split(' ')[0]+'</span>',i===gun,()=>gun=i,'chip',n))
  if(tool===1){
-  foams.forEach((n,i)=>add(i?'浓泡':'广角',foam===i,()=>foam=i))
-  ;['中性','除油','除虫'].forEach((n,i)=>add(n,soap===i,()=>soap=i))
-  add('',false,palette,'swatchDot')
+  foams.forEach((n,i)=>add(foamSvgs[i],foam===i,()=>foam=i,'iconChip',n))
+  ;['中性 · 泥沙','除油 · 油污','软化 · 虫渍'].forEach((n,i)=>add(agentSvgs[i]+'<span>'+n.slice(0,2)+'</span>',soap===i,()=>soap=i,'chip',n))
+  add('',false,palette,'swatchDot',colors[hue]+'泡沫')
   opts.lastChild.style.background=dyes[hue]
-  opts.lastChild.title=colors[hue]+'泡沫'
  }
  if(caring)add('返回交车',false,()=>endCare(false))
 }
@@ -569,11 +579,11 @@ function ui(){
  if(mode==='vault')return
  drawProgress()
  Array.from(nav.children).forEach((b,i)=>b.hidden=i>2?!caring&&mode!=='zen':caring&&i<2)
- $('locate').lastElementChild.textContent=caring?'找待干':'找污渍'
+ $('locate').lastElementChild.textContent=caring?'找待干':'定位'
 
  $('book').textContent=profile.seen.length+'/48'
- $('stage').textContent=burst>0&&tool===0?'强压加速 '+Math.ceil(burst)+'s':hiddenCar?'神秘车辆 · 45% 揭晓':vehicle.name
- $('briefTag').textContent=caring?'干燥目标 88%':vehicle.scenario
+ $('stage').textContent=burst>0&&tool===0?'强压加速 '+Math.ceil(burst)+'s':hiddenCar?'神秘车辆':vehicle.name
+ $('briefTag').textContent=caring?'干燥 88%':vehicle.scenario
  const pct=caring?Math.floor(clamp(dry)*100):Math.floor(progress*100)
  $('percent').textContent=pct+'%'
  $('bar').style.width=pct+'%'
@@ -587,11 +597,9 @@ function ui(){
  }
  $('cash').textContent='¥ '+money
  Array.from(nav.children).forEach((b,i)=>b.classList.toggle('active',i===tool))
- if(won&&!caring)$('stage').textContent='已洗净 · 拖动环视'
+ if(won&&!caring)$('stage').textContent='已洗净'
  if(caring)$('stage').textContent='干燥度'
- if(performance.now()>tipTime)$('hint').textContent=won&&!caring?'清洗完成 · 点击上方「订单」接下一单':mobile&&tool!==2?
-  (down?.latched?'滑动空白处瞄准 · 轻点车身换位置':'点「'+remoteNames[tool]+'」或直接按住车身清洗'):
-  ['按住车身冲洗 · 拖动空白处旋转',agents[soap]+' · 停留喷洒浸润顽渍','左右旋转，上下拖动查看车顶','吹走车身水珠 · 干燥目标 88%','拖动毛巾擦干水珠'][tool]
+ $('tip').hidden=!(performance.now()<tipTime)
 }
 const menu=$('menu')
 function closeMenu(){menu.style.display='none'}
@@ -634,12 +642,12 @@ $('locate').onclick=()=>{
  if([0,3,-3].every(dx=>(hit(x+dx,y)?.distanceTo(p)??10)<.098)){best=s;break search}
  }}
  marker=best||null
- if(!best){$('hint').textContent='调整视角，冲净最后的泡沫';tipTime=performance.now()+2400;return}
+ if(!best){$('hint').textContent='调整视角，冲净最后的泡沫';tipTime=performance.now()+2400;$('tip').hidden=false;return}
  if(caring){select(tool===4?4:3);return}
  lastStage=best.zone
  suggest(rinse?null:best)
  if(profile.helper){soap=recSoap;select(rec)}
-  $('hint').textContent='此侧有'+kinds[best.kind]+' · '+(rec===0?'用水枪冲净':agents[best.kind]);tipTime=performance.now()+2400
+ $('hint').textContent='此侧有'+kinds[best.kind]+' · '+(rec===0?'用水枪冲净':agents[best.kind]);tipTime=performance.now()+2400;$('tip').hidden=false
 }
 function volume(){$('audioBtn').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(mute?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 5Q26 12 19 19')+'"/></svg>'}
 $('audioBtn').onclick=()=>{mute=!mute;volume();silence(mute)}
@@ -707,7 +715,7 @@ $('mode').onclick=()=>{
  choice('ASMR 自由洗 · 无结算，无计时',mode==='zen',()=>mode==='zen'?closeMenu():chooseJob(vehicle.id,0,'zen'))
  choice('特殊订单 · 出租 / 救护 / 货运 / 救援',false,()=>menuCars('特殊订单 · 深度清洗',catalog.slice(44),v=>chooseJob(v.id,2,'career')))
  choice('声音设置',false,mixer)
- if(matchMedia('(orientation:portrait)').matches){
+ if(innerWidth<=640){
   choice('洗车场景 · '+sites[site],false,()=>$('place').click())
   choice('私人车库',false,()=>$('vault').click())
  }
