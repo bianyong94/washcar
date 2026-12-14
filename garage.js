@@ -81,7 +81,7 @@ export function garage(renderer,photo,scene,camera){
  const cache=document.createElement('canvas'),ctx=cache.getContext('2d')
  let key=''
  return (vehicle,W,H,car,site,landscape)=>{
- if(!photo.naturalWidth)return cache
+ if(!photo.naturalWidth)return null
  uniforms.site.value=site;uniforms.landscape.value=landscape||map;const now=[site,...camera.position,vehicle.id,W,H,car.id,car.userData.version,landscape?.version].join(',')
  if(key===now)return cache
  if(!key)map.needsUpdate=true

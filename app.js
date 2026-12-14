@@ -7,6 +7,7 @@ try{Object.assign(profile,JSON.parse(localStorage.bayProfile||'{}'))}catch{}
 offers=deals(profile.seen)
 if(!profile.jobs&&!offers.slice(1).some(v=>v.body===1))offers[0]=order(0,0)
 import {surfaceWater} from './water.js'
+import {onToolsReady,assetsReady} from './tools.js'
 import {hand,ready,dyes,blowerAngle} from './tools.js'
 import {setAudio,sound,silence,contact,tone as ding} from './audio.js'
 let aim={},mute=false,renderUntil=0,zoom=1
@@ -327,12 +328,13 @@ function draw(dt){
  const samples=mode==="vault"?[]:replay?replay.copy:spots
  update(samples,!replay&&(won||mode==='vault'),compare)
  renderCar(job,now,vehicle.scenario,mode==='vault'?false:replay?replay.secret:compare?mode==='mystery':hiddenCar)
- if(bg.width)baseCtx.drawImage(bg,0,0)
- else{baseCtx.fillStyle='#132332';baseCtx.fillRect(0,0,game.width,game.height)}
+ if(bg&&bg.width)baseCtx.drawImage(bg,0,0)
+ else{baseCtx.fillStyle='#081624';baseCtx.fillRect(0,0,game.width,game.height)}
  baseCtx.drawImage(renderer.domElement,0,0)
  lastPaint=now;dirty=coatDirty=false
- const boot=$('boot');if(boot&&!boot.dataset.off){boot.dataset.off='1';boot.style.opacity='0';setTimeout(()=>boot.remove(),320)}
+ if(bg&&bg.width)bootCheck(true)
  }
+ c.clearRect(0,0,W,H)
  c.drawImage(baseImage,0,0,W,H)
  if(won&&dripping)floorDrips(now)
  if(dripping&&!compare&&!replay&&mode!=='vault')dripping=waterLayer.paint(c,dt,W,H)
@@ -355,16 +357,7 @@ function draw(dt){
 const touches=new Map(),trigger=$('trigger')
 let pinch=0,pad=null
 document.body.classList.toggle('touch',mobile)
-// Stack controls in normal flow on narrow screens, even if options wrap.
-const portrait=matchMedia('(orientation:portrait)')
-const services=$('services'),servicesHome=services.nextSibling
-function arrangeControls(){
- if(portrait.matches)$('tip').before(services)
- else servicesHome.before(services)
-}
-portrait.addEventListener('change',arrangeControls)
-arrangeControls()
-const remoteNames=['连续喷','连续喷','','连续吹','遥控擦']
+const remoteNames=['喷水','喷泡沫','','吹干','擦拭']
 function syncTrigger(){
  const active=!!down?.latched
  const hidden=!mobile||tool===2||mode==='vault'||won&&!caring
@@ -488,32 +481,41 @@ icons.push('<path d="M3 9h22l4 5H13l-1 11H7l1-11H3z" fill="#63d5ff" fill-opacity
 nav.innerHTML=['高压水枪','泡沫枪','环视车辆','吹水枪','吸水巾'].map((name,i)=>'<button><em>'+(i+1)+'</em><svg viewBox="0 0 32 32">'+icons[i]+'</svg>'+name+'</button>').join('')
 function select(i){if(replay||mode==="vault"||nav.children[i]?.hidden)return;$('assist').hidden=true;stop();closeMenu();tool=i;tipTime=0;renderUntil=performance.now()+350;ui()}
 Array.from(nav.children).forEach((b,i)=>b.onclick=()=>select(i))
-const fleet=$('fleet')
+const fleet=$('fleet'),orderModal=$('orderModal')
+function openOrders(){stop();closeMenu();populate();makeThumbs();orderModal.classList.add('open')}
+function closeOrders(){orderModal.classList.remove('open')}
+$('closeOrders').onclick=closeOrders
+orderModal.onclick=e=>{if(e.target===orderModal)closeOrders()}
+$('modalMode').onclick=()=>{closeOrders();$('mode').click()}
+$('modalVault').onclick=()=>{closeOrders();$('vault').click()}
 function populate(){
- fleet.innerHTML=offers.map(({name,price},i)=>'<button class="lv-'+i+'"><img alt="" style="visibility:hidden"><span>'+name+'<sup>'+levels[i]+' · ¥'+price+'</sup></span></button>').join('')
+ fleet.innerHTML=offers.map(({name,price,scenario},i)=>
+  '<button class="lv-'+i+'"><img alt="" style="visibility:hidden"><span class="info"><span class="tier">'+levels[i]+'</span><span class="carName">'+name+'</span><span class="scen">'+scenario+' · '+['清水冲净','除油/虫渍','分区深洗'][i]+'</span></span><span class="cta"><span class="price">+¥'+price+'</span><span class="go">'+(i===slot?'清洗中':'开始')+'</span></span></button>'
+ ).join('')
  Array.from(fleet.children).forEach((btn,i)=>btn.onclick=()=>switchTo(i))
 }
 function guard(fn){
  if(mode!=="zen"&&!won&&(progress>0||spots.some(s=>s.foam>0))){panel('离开会重置这辆车的清洗进度');choice('继续清洗',true,closeMenu);choice('确认离开',false,fn)}
  else fn()
 }
-function switchTo(i){if(slot===i&&!won)return showOrders();guard(()=>start(i))}
+function switchTo(i){closeOrders();if(slot===i&&!won)return;guard(()=>start(i))}
 function shuffle(){
- if(mode==='mystery')return mysteryOrder()
- guard(()=>{const current=vehicle.id;offers=deals(profile.seen,current);populate();start(0);setTimeout(preview,60)})
+ if(mode==='mystery'){closeOrders();return mysteryOrder()}
+ guard(()=>{const current=vehicle.id;offers=deals(profile.seen,current);populate();start(0);setTimeout(preview,40)})
 }
 $('shuffle').onclick=shuffle
 $('next').onclick=shuffle
 $('before').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);compare=true;dirty=true}
 $('before').onlostpointercapture=$('before').onpointercancel=$('before').onpointerup=()=>{compare=false;dirty=true}
 $('zones').innerHTML=zones.map(n=>'<button>'+n+'</button>').join('')
-Array.from($('zones').children).forEach((b,i)=>b.onclick=()=>{
- stop();marker=null;zoom=1;angle=i*Math.PI/2;pitch=i===4?1.38:.161;cameraMove()
-})
+let camZone=0
+function snapZone(i){camZone=i%5;stop();marker=null;zoom=1;angle=camZone*Math.PI/2;pitch=camZone===4?1.38:.161;cameraMove()}
+Array.from($('zones').children).forEach((b,i)=>b.onclick=()=>snapZone(i))
+$('camNext').onclick=()=>snapZone(camZone+1)
 $('assist').onclick=()=>{soap=recSoap;select(rec);$('assist').hidden=true}
 function setHelper(){
- $('auto').textContent=profile.helper?'辅助换枪 ✓':'辅助换枪'
  $('auto').classList.toggle('active',!!profile.helper)
+ $('auto').lastElementChild.textContent=profile.helper?'已开启':'自动'
 }
 $('auto').onclick=()=>{profile.helper=!profile.helper;setHelper();save();notice(profile.helper?'点「找污渍」自动匹配工具':'已切回手动选择')}
 setHelper()
@@ -538,6 +540,12 @@ function book(){
  }
 }
 $('cash').onclick=$('book').onclick=book
+const nozzleSvgs=[
+ '<svg viewBox="0 0 20 20"><path d="M2 10h5l10-5v10L7 10z" fill="currentColor" fill-opacity=".22"/><path d="M2 10h5l9-5M7 10l9 5"/></svg>',
+ '<svg viewBox="0 0 20 20"><path d="M2 10h16M14 7l4 3-4 3"/></svg>',
+ '<svg viewBox="0 0 20 20"><path d="M3 10c4-4 6 4 10 0s4-2 5 0"/><circle cx="10" cy="10" r="6" stroke-dasharray="3 3"/></svg>',
+ '<svg viewBox="0 0 20 20"><path d="M2 10h4L17 3v14L6 10z" fill="currentColor" fill-opacity=".2"/><path d="M2 10h4l11-7M6 10l11 7"/></svg>'
+]
 const opts=$('opts')
 let lastOpts=''
 function options(){
@@ -545,47 +553,52 @@ function options(){
  if(key===lastOpts)return
  lastOpts=key
  opts.innerHTML=''
- function add(name,on,act){let b=document.createElement('button');b.textContent=name;if(on)b.className='active';b.onclick=()=>{stop();act();marker=null;tipTime=0;ui();dirty=true};opts.append(b)}
- if(tool===0)water.forEach((n,i)=>add(n,i===gun,()=>gun=i))
+ function add(html,on,act,cls=''){let b=document.createElement('button');b.innerHTML=html;if(cls)b.className=cls;if(on)b.classList.add('active');b.onclick=()=>{stop();act();marker=null;tipTime=0;ui();dirty=true};opts.append(b)}
+ if(tool===0)['25° 扇形','0° 聚束','旋转','40° 宽幅'].forEach((n,i)=>add(nozzleSvgs[i]+'<span>'+n+'</span>',i===gun,()=>gun=i))
  if(tool===1){
- foams.forEach((n,i)=>add(i?'浓泡':'广角',foam===i,()=>foam=i))
- agents.forEach((n,i)=>add(['中性 · 泥沙','除油 · 油污','软化 · 虫渍'][i],soap===i,()=>soap=i))
+  foams.forEach((n,i)=>add(i?'浓泡':'广角',foam===i,()=>foam=i))
+  ;['中性','除油','除虫'].forEach((n,i)=>add(n,soap===i,()=>soap=i))
+  add('',false,palette,'swatchDot')
+  opts.lastChild.style.background=dyes[hue]
+  opts.lastChild.title=colors[hue]+'泡沫'
  }
- if(tool===1)add(colors[hue]+'泡沫',false,palette)
  if(caring)add('返回交车',false,()=>endCare(false))
- if(tool===2)['车头','左侧','车尾','右侧','车顶'].forEach((n,i)=>add(n,false,()=>{angle=i*Math.PI/2;pitch=i===4?1.36:.17;zoom=1;cameraMove()}))
 }
 function ui(){
  syncTrigger()
  if(mode==='vault')return
  drawProgress()
  Array.from(nav.children).forEach((b,i)=>b.hidden=i>2?!caring&&mode!=='zen':caring&&i<2)
- $('locate').textContent=caring?'找待护理处':'找污渍'
+ $('locate').lastElementChild.textContent=caring?'找待干':'找污渍'
 
- $('book').textContent='图鉴 · 升级  '+profile.seen.length+'/48'
- $('stage').textContent=burst>0&&tool===0?'强压加速 '+Math.ceil(burst)+'s':hiddenCar?'神秘车辆 · 45% 揭晓':vehicle.name+' · 清洁度';$('percent').textContent=Math.floor(progress*100)+'%';$('bar').style.width=progress*100+'%'
+ $('book').textContent=profile.seen.length+'/48'
+ $('stage').textContent=burst>0&&tool===0?'强压加速 '+Math.ceil(burst)+'s':hiddenCar?'神秘车辆 · 45% 揭晓':vehicle.name
+ $('briefTag').textContent=caring?'干燥目标 88%':vehicle.scenario
+ const pct=caring?Math.floor(clamp(dry)*100):Math.floor(progress*100)
+ $('percent').textContent=pct+'%'
+ $('bar').style.width=pct+'%'
+ const starEls=$('stars')?.children
+ if(starEls){starEls[0].classList.toggle('lit',pct>=33);starEls[1].classList.toggle('lit',pct>=66);starEls[2].classList.toggle('lit',pct>=100)}
  options();Array.from(fleet.children).forEach((b,i)=>b.classList.toggle('active',i===slot))
+ const ord=$('orders')
+ if(ord){
+  ord.lastChild.textContent='订单 '+(slot+1)+'/3'
+  if(thumbs.has(vehicle.id)){ord.firstChild.src=thumbs.get(vehicle.id);ord.firstChild.style.visibility='visible'}
+ }
  $('cash').textContent='¥ '+money
  Array.from(nav.children).forEach((b,i)=>b.classList.toggle('active',i===tool))
  if(won&&!caring)$('stage').textContent='已洗净 · 拖动环视'
- if(caring){
- $('stage').textContent='干燥度 · 目标 88%'
- const amount=clamp(dry)
- $('percent').textContent=Math.floor(amount*100)+'%';$('bar').style.width=amount*100+'%'
- }
- if(performance.now()>tipTime)$('hint').textContent=won&&!caring?'清洗完成 · 选择下一辆车':mobile&&tool!==2?
- (down?.latched?'滑动空白处瞄准 · 轻点车身定位':'点「'+remoteNames[tool]+'」后，滑动空白处瞄准'):
- ['按住冲洗 · 点上方部位切换视角',agents[soap]+' · 停留喷洒，浸润污渍','左右旋转，上下拖动查看车顶','吹走车身水珠 · 干燥目标 88%','拖动毛巾吸干水珠'][tool]
+ if(caring)$('stage').textContent='干燥度'
+ if(performance.now()>tipTime)$('hint').textContent=won&&!caring?'清洗完成 · 点击上方「订单」接下一单':mobile&&tool!==2?
+  (down?.latched?'滑动空白处瞄准 · 轻点车身换位置':'点「'+remoteNames[tool]+'」或直接按住车身清洗'):
+  ['按住车身冲洗 · 拖动空白处旋转',agents[soap]+' · 停留喷洒浸润顽渍','左右旋转，上下拖动查看车顶','吹走车身水珠 · 干燥目标 88%','拖动毛巾擦干水珠'][tool]
 }
 const menu=$('menu')
 function closeMenu(){menu.style.display='none'}
-function panel(title){stop();menu.style.display='block';menu.scrollTop=0;menu.innerHTML='<strong>'+title+'</strong><button class="close">×</button>';menu.lastChild.onclick=closeMenu}
+function panel(title){stop();closeOrders();menu.style.display='block';menu.scrollTop=0;menu.innerHTML='<strong>'+title+'</strong><button class="close">×</button>';menu.lastChild.onclick=closeMenu}
 function choice(label,on,fn){let b=document.createElement('button');b.textContent=label;b.className=on?'active':'';b.onclick=fn;menu.append(b)}
-function showOrders(){panel('本批订单')
- offers.forEach((v,i)=>choice(v.name+'　'+levels[i]+'　¥'+v.price+'　'+v.scenario,slot===i,()=>guard(()=>start(i))))
- choice('换一批',false,shuffle)
- menu.insertAdjacentHTML('beforeend','<span id="credit">GT 及轮组基于 <a href="https://threejs.org/examples/webgl_materials_car.html" target="_blank">vicent091036 · Ferrari 458 Italia</a>，已调整几何与材质 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a></span>')}
-$('orders').onclick=()=>showOrders()
+function showOrders(){openOrders()}
+$('orders').onclick=openOrders
 $('restart').onclick=()=>mode==='vault'?resetPose():start(slot)
 $('locate').onclick=()=>{
  closeMenu();stop();zoom=1;if(won&&!caring)return showOrders()
@@ -640,8 +653,9 @@ profile.style??={}
 const sites=['室内精洗房','山谷落日','霓虹夜场','海边晴日','林间雨雾'],colors=['雪白','冰蓝','薄荷','樱粉','紫藤','彩虹','香槟']
 const sky=new Image(),landscape=new T.Texture(sky)
 landscape.minFilter=T.LinearFilter;landscape.generateMipmaps=false
-sky.onload=()=>{landscape.needsUpdate=true;lightSite()}
-if(site)sky.src='scenery.webp';else setTimeout(()=>{if(!sky.src)sky.src='scenery.webp'},900)
+sky.onload=()=>{landscape.needsUpdate=true;lightSite();bootCheck()}
+sky.onerror=()=>bootCheck()
+sky.src='scenery.webp'
 function lightSite(){
  const photo=site?sky:room
  if(!photo.naturalWidth)return
@@ -661,7 +675,7 @@ $('place').onclick=()=>{
 }
 function applyMode(){
  document.body.dataset.mode=mode
- $('mode').textContent='玩法 · '+({career:'职业',mystery:'神秘',zen:'ASMR',vault:'车库'})[mode]
+ $('mode').textContent=({career:'职业',mystery:'神秘',zen:'ASMR',vault:'车库'})[mode]
  $('vault').hidden=mode==='vault'
  $('book').hidden=mode==='mystery'||caring
 }
@@ -693,6 +707,10 @@ $('mode').onclick=()=>{
  choice('ASMR 自由洗 · 无结算，无计时',mode==='zen',()=>mode==='zen'?closeMenu():chooseJob(vehicle.id,0,'zen'))
  choice('特殊订单 · 出租 / 救护 / 货运 / 救援',false,()=>menuCars('特殊订单 · 深度清洗',catalog.slice(44),v=>chooseJob(v.id,2,'career')))
  choice('声音设置',false,mixer)
+ if(matchMedia('(orientation:portrait)').matches){
+  choice('洗车场景 · '+sites[site],false,()=>$('place').click())
+  choice('私人车库',false,()=>$('vault').click())
+ }
  choice('操作与素材说明',false,()=>{
  panel('操作与素材说明')
  menu.insertAdjacentHTML('beforeend','<p>清水剥离泥沙。油污与虫渍要用对应药剂浸润，深洗顽渍需多浸润一会儿，最后用清水冲净。点击「找污渍」定位，开启「辅助换枪」会一并切换工具。</p><p>结算后可选择精护。吹水或用吸水巾来回擦干，干燥度达 88% 可得 ¥80。</p><p>车身按现实车型简化建模。跑车模型改编自 <a href="https://threejs.org/examples/webgl_materials_car.html" target="_blank">vicent091036 的 Ferrari 458 Italia</a>，已调整几何与材质，使用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a> 许可。</p>')
@@ -886,15 +904,33 @@ $('exportFilm').onclick=()=>{
  }catch{recording=null;stream.getTracks().forEach(t=>t.stop());$('exportFilm').textContent='暂不支持录制'}
 }
 
-populate();volume();start(0)
 const thumbs=new Map()
-let previewTimer
+let previewTimer,thumbsReady=false,firstPainted=false,booted=false
+function bootCheck(painted=false){
+ if(painted)firstPainted=true
+ if(booted)return
+ const parts=[room.complete,sky.complete,assetsReady(),thumbsReady,firstPainted]
+ const pct=Math.min(100,15+Math.round(parts.filter(Boolean).length/parts.length*85))
+ const fill=$('bootFill'),meta=$('bootMeta')
+ if(fill)fill.style.width=pct+'%'
+ if(meta)meta.textContent=pct>=100?'加载完成，准备进入洗车房…':'正在加载洗车房与精洗工具 '+pct+'%'
+ if(parts.every(Boolean)){
+  booted=true
+  const boot=$('boot')
+  if(boot){boot.classList.add('done');setTimeout(()=>boot.remove(),320)}
+ }
+}
+onToolsReady(()=>bootCheck())
+setTimeout(()=>{if(!booted){booted=true;const boot=$('boot');if(boot){boot.classList.add('done');setTimeout(()=>boot.remove(),320)}}},8000)
+
+populate();volume();start(0)
+
 function preview(){
- clearTimeout(previewTimer);previewTimer=setTimeout(makeThumbs,70)
+ clearTimeout(previewTimer);previewTimer=setTimeout(makeThumbs,20)
 }
 function makeThumbs(){
- for(let i=0;i<3;i++){const pic=fleet.children[i].firstChild;pic.onload=()=>pic.style.visibility="visible";if(thumbs.has(offers[i].id))pic.src=thumbs.get(offers[i].id)}
- if(offers.every(v=>thumbs.has(v.id)))return
+ for(let i=0;i<3;i++){const pic=fleet.children[i]?.querySelector('img');if(!pic)continue;pic.onload=()=>pic.style.visibility="visible";if(thumbs.has(offers[i].id))pic.src=thumbs.get(offers[i].id)}
+ if(offers.every(v=>thumbs.has(v.id))){thumbsReady=true;ui();bootCheck();return}
  const thumb=new T.WebGLRenderer({alpha:true,antialias:true})
  thumb.setSize(224,126)
  let cam=new T.PerspectiveCamera(29,224/126,.1,25);cam.position.set(4.55,2.1,3.55);cam.lookAt(0,.79,0)
@@ -904,15 +940,18 @@ function makeThumbs(){
  if(thumbs.has(offers[i].id))continue
  if(offers[i].shape==='gt'&&!hasGT()){loadGT(()=>{thumbs.delete(offers[i].id);preview()});continue}
  let model=build(offers[i]);cam.position.set(4.55,2.1,3.55).multiplyScalar(Math.max(1,offers[i].L/2.42,offers[i].roof/1.73));cam.lookAt(0,offers[i].center,0);garage.add(model);thumb.render(garage,cam)
- fleet.children[i].firstChild.src=thumb.domElement.toDataURL();thumbs.set(offers[i].id,fleet.children[i].firstChild.src);garage.remove(model)
+ const url=thumb.domElement.toDataURL();thumbs.set(offers[i].id,url)
+ const pic=fleet.children[i]?.querySelector('img');if(pic)pic.src=url
+ garage.remove(model)
  model.children.forEach(m=>{m.geometry.dispose();m.material.dispose()})
  }
  thumb.dispose();thumb.forceContextLoss()
+ thumbsReady=true;ui();bootCheck()
 }
-setTimeout(preview,250)
+makeThumbs()
 
 let lastDrain=0,last=performance.now(),lastDraw=0,paintSpacing=mobile?44:30,frameCost=16.67
-room.onload=lightSite;lightSite()
+room.onload=()=>{lightSite();bootCheck()};room.onerror=()=>bootCheck();lightSite()
 document.addEventListener('visibilitychange',()=>{
  last=lastDrain=lastDraw=performance.now()
  if(document.hidden)stop()

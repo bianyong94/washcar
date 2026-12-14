@@ -1,10 +1,15 @@
-const care=new Image()
+const care=new Image();care.src='care.webp'
 export const dyes=['#ecf7ff','#63d5ff','#77ef9e','#ffa6ce','#cf94ff','#b7fffb','#ffe077']
 const hands=new Image()
 hands.src='hands.webp'
-setTimeout(()=>{if(!care.src)care.src='care.webp'},1200)
 const rand=Math.random
-let sprites=[],start=0,lastTool=-1
+let sprites=[],start=0,lastTool=-1,waiters=[]
+export const ready=()=>sprites.length===2
+export const assetsReady=()=>ready()&&care.complete
+const notify=()=>{if(assetsReady())while(waiters.length)waiters.shift()()}
+export const onToolsReady=fn=>{if(assetsReady())fn();else waiters.push(fn)}
+care.onload=care.onerror=notify
+hands.onerror=notify
 hands.onload=()=>{
  for(const [x,w] of [[0,720],[723,728]]){
  const tile=document.createElement('canvas');tile.width=w;tile.height=724
@@ -13,8 +18,8 @@ hands.onload=()=>{
  for(let k=3;k<d.length;k+=4)d[k]=Math.max(0,Math.min(255,(d[k]-156)*2.86))
  ctx.putImageData(img,0,0);sprites.push(tile)
  }
+ notify()
 }
-export const ready=()=>sprites.length===2
 // Keep individual filaments and particles coherent across frames. Sampling
 // by elapsed time keeps the jet speed constant on 60/90/120 Hz displays.
 const strands=Array.from({length:168},()=>({phase:rand(),lane:rand()+rand()-1,rate:.74+rand()*.53,size:.35+.65*rand()}))

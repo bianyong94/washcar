@@ -123,14 +123,14 @@ export function surfaceWater(camera){
  const r=Math.min(2.4,Math.max(.56,H*1.8/eye.length()*.0095))*s.size
  const alpha=fade*Math.min(1,s.wet*1.45)*(1-s.foam)*(gust?1:.88)
  if(gust||speed>.022){
- c.globalAlpha=alpha*(gust?.59:.39)
- c.strokeStyle='#d3efff';c.lineWidth=r*1.28
+ c.globalAlpha=alpha*(gust?.62:.42)
+ c.strokeStyle='#dcf4ff';c.lineWidth=r*1.25
  c.beginPath();c.moveTo((1+end.x)*W*.5,(1-end.y)*H*.5);c.lineTo(x,y);c.stroke()
  }
- c.globalAlpha=alpha*.66;c.fillStyle='#163748'
- c.beginPath();c.arc(x,y+r*.35,r,0,6.29);c.fill()
- c.globalAlpha=alpha;c.fillStyle='#e2f8ff'
- c.beginPath();c.arc(x-r*.18,y-r*.26,r*.72,0,6.29);c.fill()
+ c.globalAlpha=alpha*.68;c.fillStyle='#103347'
+ c.beginPath();c.ellipse(x,y+r*.36,r,r*(speed>.02?.14+1:1),0,0,6.29);c.fill()
+ c.globalAlpha=alpha*.95;c.fillStyle='#eaf9ff'
+ c.beginPath();c.ellipse(x-r*.16,y-r*.24,r*.68,r*.58,0,0,6.29);c.fill()
  visible++
  }
  c.restore()

@@ -80,7 +80,7 @@ export function build(v){
  const sill=z=>wheel(z)<arch?edge+Math.sqrt(Math.max(0,arch*arch-sq(wheel(z)))):base
  const cross=(z,y)=>{
   const q=clamp((y-base)/(belt(z)-base))
-  return sw(z)+.029*Math.sin(q*3.11)-.043*Math.exp(-sq(q*7))-.035*Math.pow(q,9)+.016*Math.exp(-sq((q-.83)*18))-.016*Math.exp(-sq((q-.28)*11))
+  return sw(z)+.029*Math.sin(q*3.11)-.043*Math.exp(-sq(q*7))-.035*Math.pow(q,9)+.020*Math.exp(-sq((q-.82)*22))-.021*Math.exp(-sq((q-.25)*14))
  }
  const wall=(s,z,y,d=0)=>[s*(cross(z,y)+d),y,z]
  const bumpU=u=>Math.pow(Math.abs(u),square?5.2:3.1)
@@ -175,7 +175,8 @@ export function build(v){
   // Inner barrel & ventilated steel brake rotor
   hubDisc(black,lip*.96,.042,-.068)
   hubDisc(rotor,lip*.78,.016,-.036)
-  wheelRing(dark,lip*.62,.003,-.026)
+  wheelRing(dark,lip*.71,.0025,-.027)
+  wheelRing(dark,lip*.58,.003,-.026)
   hubDisc(hub,lip*.42,.024,-.028)
   if(!van&&!mini){
    const calAngle=z>0?-.55:.55
@@ -201,13 +202,16 @@ export function build(v){
   }
  }
 
- // Refined interior visible through tinted physical glass: dashboard, infotainment screen, seats & wheel.
- const windowGlass=phys(0x10222e,.18,.05,1,.03)
- windowGlass.transparent=true;windowGlass.opacity=.76;windowGlass.depthWrite=true
+ // Refined interior visible through tinted physical glass: dashboard, binnacle, screen, rearview mirror, seats & wheel.
+ const windowGlass=phys(0x0f202c,.18,.045,1,.025)
+ windowGlass.transparent=true;windowGlass.opacity=.72;windowGlass.depthWrite=true
  const leather=mat(0x241f23,.03,.68),fabric=mat(0x16191e,.02,.88)
  box(fabric,0,H-.102,(F+B)/2,1.808*w,.219,F-B,.058)
  patch(fabric,2,18,(u,t)=>{const z=mix(B,F,t);return [(2*u-1)*cross(z,belt(z))*.95,belt(z)-.022,z]},[0,1,0])
  box(black,0,H+.028,F-.238,1.66*w,.112,.44,.038)
+ // Driver gauge cluster binnacle & rearview mirror
+ box(black,w*.43,H+.082,F-.29,.27,.082,.14,.025)
+ box(black,0,h-.088,A-.06,.19,.052,.034,.01)
  // Infotainment center display & center console
  box(dark,0,H+.078,F-.42,.31,.165,.024,.012,-.18)
  box(blue,0,H+.078,F-.431,.28,.138,.006,.003,-.18)

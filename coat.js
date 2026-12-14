@@ -87,11 +87,14 @@ export function coating(renderer,scene,camera){
  float m=n*.65+blend*.37+streak*.25+grain*.14+.315*dust;
  float cover=smoothstep(1.055,1.258,m+.132*(1.-smoothstep(.2,1.05,p.y))+.057*variant+.008)*smoothstep(.0,.6,dust);
  cover=mix(cover,cover*.53+smoothstep(.74,.86,grain*.54+n*.55)*.47,insect);
- float opa=min(1.,cover*.89+film*.22)*smoothstep(.01,.43,dust)*mix(1.,.72,smoothstep(.98,1.42,p.y));
- vec3 mud=mix(tint,vec3(.040,.034,.026),oily);
- mud=mix(mud,vec3(.255,.197,.092),insect);
- mud*=max(.24,(.96+grain*.44-.8*cover+.24*streak))*(1.-.54*wet);
- c=mix(c,mud*(.65+light*.76),opa);
+ float opa=min(1.,cover*.92+film*.24)*smoothstep(.01,.40,dust)*mix(1.,.70,smoothstep(.98,1.42,p.y));
+ vec3 mudLight=tint*1.22+vec3(.07,.06,.04);
+ vec3 mud=mix(mudLight,tint*.78,smoothstep(.28,.86,cover));
+ mud=mix(mud,vec3(.036,.030,.022),oily);
+ mud=mix(mud,vec3(.26,.20,.095),insect);
+ float mudBump=clamp((dFdx(cover)-dFdy(cover))*3.2,-.28,.28);
+ mud*=max(.24,(.98+grain*.46-.75*cover+.26*streak+mudBump))*(1.-.56*wet);
+ c=mix(c,mud*(.68+light*.78),opa);
  // A cellular crust breaks along irregular edges. A thinner stain remains.
  if(extra.a>.03||(mystery>.5&&dust>.02)){
  vec2 block=uv*16.+vec2(n,blend)*1.4;
@@ -106,25 +109,26 @@ export function coating(renderer,scene,camera){
  float shell=smoothstep(.723,.814,lump)*smoothstep(.05,.32,extra.a);
  shell=max(shell,mystery*smoothstep(.04,.35,dust));
  float cavity=.74+.26*smoothstep(.05,.89,p.y);
- float relief=(.18+.56*n+.24*grain+.27*ridge)*(.71+.62*directional)*cavity;
- relief*=.71+.26*streak+.34*blend+.21*min(light,1.);
+ float crustBump=clamp((dFdx(lump)*.8-dFdy(lump))*4.2,-.34,.36);
+ float relief=(.20+.54*n+.24*grain+.29*ridge+crustBump)*(.72+.62*directional)*cavity;
+ relief*=.72+.26*streak+.34*blend+.21*min(light,1.);
  vec3 earth=tint*relief*(1.-.52*wet);
- earth+=vec3(.12,.1,.085)*wet*pow(ridge*grain,4.);
- earth+=vec3(.016,.014,.01)*pow(grain,4.)*ridge;
+ earth+=vec3(.14,.12,.095)*wet*pow(ridge*grain,3.6);
+ earth+=vec3(.018,.015,.011)*pow(grain,4.)*ridge;
  c=mix(c,earth,shell*.996);
  }}
  // Thin beads of water with a shadow, meniscus and moving highlights.
- c=mix(c,c*.93+vec3(.03,.06,.09)*max(0.,directional+.25),wet*.28*(1.-dust));
- vec2 cell=uv*72.;float rnd=hash(floor(cell));
+ c=mix(c,c*.91+vec3(.04,.075,.11)*max(0.,directional+.3),wet*.34*(1.-dust));
+ vec2 cell=uv*68.;float rnd=hash(floor(cell));
  vec2 center=fract(cell)-.24-.53*vec2(rnd,hash(floor(cell)+52.));
  float rad=length(center);
- float bead=(1.-smoothstep(.09,.19,rad))*step(.67,rnd);
- // Resting beads stay fixed in world space. Moving water is integrated by
- // the surface simulation and composited independently of material uploads.
- float drop=pow(max(0.,1.-length(center-vec2(.04,.066))*14.),2.);
- c+=vec3(.57,.78,.98)*wet*(.54*drop*step(.55,rnd));
- c*=1.-wet*(.12+.29*bead);
- c+=wet*bead*max(0.,center.y*5.+.12)*.82;
+ float bead=(1.-smoothstep(.09,.20,rad))*step(.62,rnd);
+ vec2 microCell=uv*155.;float mrnd=hash(floor(microCell));
+ float micro=(1.-smoothstep(.07,.16,length(fract(microCell)-.25-.5*vec2(mrnd,hash(floor(microCell)+19.)))))*step(.70,mrnd);
+ float drop=pow(max(0.,1.-length(center-vec2(.04,.068))*13.),2.);
+ c+=vec3(.64,.84,1.)*wet*(.60*drop*step(.52,rnd)+.24*micro);
+ c*=1.-wet*(.11+.31*bead);
+ c+=wet*bead*max(0.,center.y*5.+.14)*.88;
  if(hasFoam){
  // Thick foam breaks into streaks as it flows down.
  float wave=noise(vec2(wall.x*25.,p.y*3.+time*.61));
